@@ -14,7 +14,7 @@ import { Fx, LensDrops } from './fx.js';
 import { Sound } from './audio.js';
 import { Hud } from './hud.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('dropline.' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('dropline.' + k, JSON.stringify(v)); } catch (e) { } } };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('dropline-medium.' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('dropline-medium.' + k, JSON.stringify(v)); } catch (e) { } } };
 { const base = THREE.Material.prototype.customProgramCacheKey; THREE.Material.prototype.customProgramCacheKey = function () { return base.call(this) + '|' + (globalThis.__lv || ''); }; }
 
 try { localStorage.removeItem('dropline.best'); } catch (e) { }
@@ -67,7 +67,7 @@ export class Game {
     const dt = this.last ? Math.min(0.05, (t - this.last) / 1000) : 1 / 60, raw = t - this.last; this.last = t; if (this.state !== 'ride' && this.state !== 'finish') return; this.step(dt); this.draw(dt); this.pace(raw);
   }
   // keep the frame rate up by trading resolution, never the other way round mid-air
-  pace(ms) { if (!(ms > 0 && ms < 250) || this.test) return; const p = this.pc ||= { n: 0, s: 0, t: 0 }; p.t++; if (p.t < 40) return; p.n++; p.s += ms; if (p.n >= 45) { const a = p.s / p.n; p.n = p.s = 0; const S = this.R.scale; p.top ||= S; if (a > 19 && !this.bike.air) { this.R.setScale(S * clamp(17 / a, 0.72, 0.94)); p.t = 0; p.g = 0; p.cap = S * 0.97; } else if (a < 17.4 && S < p.top * 0.99 && ++p.g > (p.cap && S * 1.06 > p.cap ? 24 : 6) && !this.bike.air) { this.R.setScale(Math.min(p.top, S * 1.06)); p.g = 0; p.t = 0; } } }
+  pace(ms) { return; if (!(ms > 0 && ms < 250) || this.test) return; const p = this.pc ||= { n: 0, s: 0, t: 0 }; p.t++; if (p.t < 40) return; p.n++; p.s += ms; if (p.n >= 45) { const a = p.s / p.n; p.n = p.s = 0; const S = this.R.scale; p.top ||= S; if (a > 19 && !this.bike.air) { this.R.setScale(S * clamp(17 / a, 0.72, 0.94)); p.t = 0; p.g = 0; p.cap = S * 0.97; } else if (a < 17.4 && S < p.top * 0.99 && ++p.g > (p.cap && S * 1.06 > p.cap ? 24 : 6) && !this.bike.air) { this.R.setScale(Math.min(p.top, S * 1.06)); p.g = 0; p.t = 0; } } }
   step(dt) {
     const b = this.bike, K = this.keys, T = this.track; this.smT -= dt; this.slow = this.smT > 0 && !this.dead ? damp(this.slow, this.smK, 14, dt) : damp(this.slow, 1, 5, dt); dt *= this.slow; this.tm += dt; this.time += dt; this.fade = Math.max(0, this.fade - dt * 2.6);
     const inp = this.inp = { w: K.has('KeyW') || K.has('ArrowUp') ? 1 : 0, s: K.has('KeyS') || K.has('ArrowDown') ? 1 : 0, a: K.has('KeyA') || K.has('ArrowLeft') ? 1 : 0, d: K.has('KeyD') || K.has('ArrowRight') ? 1 : 0, q: K.has('KeyQ') ? 1 : 0, e: K.has('KeyE') ? 1 : 0, space: K.has('Space'), shift: K.has('ShiftLeft') || K.has('ShiftRight') };

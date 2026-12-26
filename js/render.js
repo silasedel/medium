@@ -130,9 +130,9 @@ export class Render {
   }
   resize(w, h, dpr) {
     const cap = Math.sqrt(this.maxOut / (w * h)); const d = Math.min(dpr, cap); this.cssW = w; this.cssH = h; this.dpr = d;
-    this.r.setPixelRatio(1); this.r.setSize(Math.round(w * d), Math.round(h * d), false); this.alloc();
+    this.r.setPixelRatio(1); this.r.setSize(Math.round(w * d), Math.round(h * d), false); this.scale = clamp(Math.sqrt(this.maxOut / (w * d * h * d)), 1, 1.2); this.alloc();
   }
-  maxOut = 2.9e6;
+  maxOut = 8.4e6;
   alloc() {
     const W = this.r.domElement.width, H = this.r.domElement.height; this.W = W; this.H = H;
     const w = Math.max(64, Math.round(W * this.scale)), h = Math.max(64, Math.round(H * this.scale));
