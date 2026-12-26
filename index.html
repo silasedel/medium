@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dropline</title>
+<meta name="claude:search" content="Dropline is a realistic first-person downhill mountain bike trick game. Ride three runs (a coastal headland, a night-time steelworks and a red sandstone canyon), hit jumps, and link flips, spins, tailwhips, barspins and other bike tricks for points. Best scores are saved per run.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/webp" href="img/l1.webp">
+<link rel="stylesheet" href="font.css">
+<style>
+:root{--ink:#f6f1e6;--hot:#ff6a1a;--dim:rgba(246,241,230,.62)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#0b0d0f;color:var(--ink);font:500 18px/1.25 'Barlow Condensed',sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+button:focus{outline:none}
+.scr{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+body[data-s=menu] #menu,body[data-s=menu] #bgs,body[data-s=load] #bgs,body[data-s=load] #load,body[data-s=ride] #hud,body[data-s=pause] #pause,body[data-s=finish] #finish,body[data-s=set] #set,body[data-s=set][data-from=menu] #bgs{opacity:1;visibility:visible}
+#bgs{background:#0b0d0f}
+.bg{position:absolute;inset:0;background:center/cover;opacity:0;transform:scale(1.05);transition:opacity .7s,transform 5s ease-out}
+.bg.on{opacity:1;transform:none}
+#bgs::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,9,11,.82),rgba(8,9,11,.35) 46%,rgba(8,9,11,0) 70%)}
+#menu{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,5.5vh,64px) clamp(28px,5vw,88px)}
+h1{font:800 italic clamp(72px,13.5vw,220px)/.78 'Barlow Condensed',sans-serif;letter-spacing:-.025em;text-transform:uppercase;margin-left:-.04em}
+#levels{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.lv{display:grid;grid-template-columns:auto auto;column-gap:22px;align-items:baseline;padding:7px 0;opacity:.55;transition:opacity .2s,transform .25s}
+.lv .nm{font:700 italic clamp(34px,4.6vw,68px)/.95 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:-.01em}
+.lv .pl{color:var(--dim);display:none}
+.lv .bs{font-size:clamp(20px,2vw,30px);color:var(--hot);font-variant-numeric:tabular-nums}
+.lv.on{opacity:1;transform:translateX(14px)}
+.lv.on .nm{box-shadow:inset 0 -.1em 0 var(--hot)}
+#err{color:var(--hot);margin-top:12px}
+#load{display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(24px,5.5vh,64px) clamp(28px,5vw,88px)}
+#ldn{font:800 italic clamp(60px,10vw,160px)/.85 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:-.02em}
+#trk{height:4px;background:rgba(246,241,230,.22);margin-top:26px;width:min(560px,70vw)}
+#bar{height:100%;background:var(--hot);transform-origin:0 0;transform:scaleX(0);transition:transform .2s}
+#hud{pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.45)}
+#score{position:absolute;top:clamp(16px,3.4vh,36px);right:clamp(20px,3vw,48px);font:800 italic clamp(38px,4.6vw,72px)/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+#score.bump{animation:bump .45s}
+@keyframes bump{30%{transform:scale(1.14);color:var(--hot)}}
+#pop{position:absolute;left:clamp(20px,3vw,48px);top:clamp(16px,3.4vh,36px)}
+.card.out{opacity:0;transform:translateX(-30px);transition:.35s ease-in}
+.combo{font:800 italic clamp(40px,4.9vw,78px)/.9 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--hot);animation:in .3s both;margin-bottom:8px}
+.row{display:flex;gap:16px;align-items:baseline;font:700 italic clamp(24px,2.5vw,40px)/1.08 'Barlow Condensed',sans-serif;animation:in .28s both}
+.tp{font-size:.72em;opacity:.75;font-variant-numeric:tabular-nums}
+.tot{display:flex;gap:14px;align-items:baseline;margin-top:6px;animation:in .3s both}
+.tot b{font:800 italic clamp(40px,4.4vw,70px)/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+.mx{font:700 italic clamp(22px,2vw,32px)/1 'Barlow Condensed',sans-serif;opacity:.8}
+.wd{font:700 italic clamp(22px,2vw,32px)/1 'Barlow Condensed',sans-serif}.stomped{color:var(--hot)}.sketchy{opacity:.6}
+@keyframes in{from{opacity:0;transform:translateX(-26px)}}
+#pause,#finish{background:linear-gradient(90deg,rgba(8,9,11,.80),rgba(8,9,11,.30) 60%,rgba(8,9,11,.05));display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 clamp(28px,5vw,88px)}
+.mb{font:700 italic clamp(34px,4.4vw,64px)/1.08 'Barlow Condensed',sans-serif;text-transform:uppercase;opacity:.7;transition:.18s}
+.mb:hover,.mb:focus-visible{opacity:1;transform:translateX(12px);box-shadow:inset 0 -.1em 0 var(--hot)}
+input[type=range]{accent-color:var(--hot);width:200px}
+#vol{margin-top:30px}
+#sbtn{font:700 italic clamp(24px,2.6vw,38px)/1 'Barlow Condensed',sans-serif;text-transform:uppercase;opacity:.55;margin-top:22px;padding:6px 0;transition:opacity .2s,transform .25s}
+#sbtn.on,#sbtn:focus-visible{opacity:1;transform:translateX(14px);box-shadow:inset 0 -.1em 0 var(--hot)}
+body:not([data-s=set]) #set{pointer-events:none}
+#set{background:rgba(8,9,11,.86);overflow:auto;padding:clamp(20px,4vh,48px) clamp(28px,5vw,88px)}
+.sh{display:flex;flex-wrap:wrap;align-items:center;gap:14px 44px;margin-bottom:clamp(14px,3vh,34px)}
+.sh .mb{margin-right:auto}
+.sh label{display:flex;align-items:center;gap:14px}
+.seg{display:flex}
+.seg button{padding:7px 16px;font-weight:700;font-size:20px;background:rgba(246,241,230,.12);color:var(--dim)}
+.seg button.on{background:var(--hot);color:#140a04}
+.seg button:focus-visible{box-shadow:inset 0 0 0 2px var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:clamp(18px,3vh,32px) clamp(24px,3vw,56px);max-width:1700px}
+.cols h2{font:700 italic 30px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;margin-bottom:12px}
+.kr{display:grid;grid-template-columns:58px 1fr;gap:14px;align-items:center;min-height:clamp(28px,4.1vh,38px);font-size:20px}
+.kr kbd{font:700 17px/1 'Barlow Condensed',sans-serif;justify-self:start;min-width:30px;text-align:center;padding:6px 9px;background:rgba(246,241,230,.14);border-radius:4px}
+.kr small{font-size:16px;color:var(--dim);margin-left:9px}
+#fn{font:700 italic clamp(26px,2.6vw,40px)/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+#fs{font:800 italic clamp(90px,15vw,240px)/.86 'Barlow Condensed',sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-left:-.03em}
+#fb{font-size:clamp(22px,2vw,32px)}#fb.nb{color:var(--hot);font-weight:700;font-style:italic}
+#ft{display:flex;gap:14px;font-size:clamp(20px,1.8vw,28px);margin:14px 0 34px;max-width:min(900px,80vw)}
+#ft b{font-variant-numeric:tabular-nums;font-weight:500;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){.bg,.lv,.mb{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body data-s="menu">
+<canvas id="c"></canvas>
+<div id="bgs" class="scr"></div>
+<main id="menu" class="scr"><h1>Dropline</h1><div><div id="levels"></div><button id="sbtn">Settings</button><p id="err" hidden>That run could not load. Reload the page and pick it again.</p></div></main>
+<div id="load" class="scr"><div id="ldn"></div><div id="trk"><div id="bar"></div></div></div>
+<div id="hud" class="scr"><div id="pop"></div><div id="score"></div></div>
+<div id="pause" class="scr"><button class="mb" id="resume">Resume</button><button class="mb" id="retry">Restart</button><button class="mb" id="sbtn2">Settings</button><button class="mb" id="quit">Runs</button><input id="vol" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Volume"></div>
+<div id="set" class="scr"><div class="sh"><button class="mb" id="back">Back</button><label>Volume <input id="vol2" type="range" min="0" max="1" step="0.01" value="0.9"></label><label>Camera <span class="seg" id="cam"><button data-t="0">First person</button><button data-t="1">Third person</button></span></label></div><div class="cols"><section><h2>Ride</h2><div id="kg"></div></section><section><h2>Air</h2><div id="ka"></div></section><section><h2>Tricks</h2><div id="k1"></div></section><section><h2>More tricks</h2><div id="k2"></div></section></div></div>
+<div id="finish" class="scr"><div id="fn"></div><div id="fs"></div><div id="fb"></div><div id="ft"></div><button class="mb" id="next">Next run</button><button class="mb" id="again">Ride again</button><button class="mb" id="quit2">Runs</button></div>
+<script type="module">
+import { Game } from './js/game.js';
+window.__game = new Game(document.getElementById('c'));
+</script>
+</body>
+</html>
